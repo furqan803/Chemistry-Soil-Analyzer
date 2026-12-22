@@ -1,0 +1,2678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Soil Chemistry Analyzer — Optical Pedology &amp; Soil Microclimate Fusion</title>
+  <style>
+    /* ==========================================================================
+       1. AGRONOMY & SOIL LABORATORY DESIGN TOKENS (LIGHT CREAM/STONE THEME)
+       ========================================================================== */
+    :root {
+      --bg-app: #f4efe6;
+      --bg-surface: #fcfaf5;
+      --bg-surface-alt: #f1ece1;
+      --bg-inset: #e5decb;
+      --text-primary: #1f241d;
+      --text-secondary: #434b3f;
+      --text-muted: #6e7769;
+      --border-color: #cfc6b2;
+      --border-subtle: #dfd8c7;
+
+      --accent-forest: #245c3b;
+      --accent-forest-hover: #1b472d;
+      --accent-forest-soft: rgba(36, 92, 59, 0.12);
+      --accent-terracotta: #b4532a;
+      --accent-amber: #b7791f;
+      --accent-slate: #355c7d;
+
+      --risk-optimal: #245c3b;
+      --risk-caution: #b7791f;
+      --risk-alert: #b4532a;
+      --risk-severe: #991b1b;
+
+      --shadow-sm: 0 1px 3px rgba(31, 36, 29, 0.07);
+      --shadow-md: 0 4px 14px rgba(31, 36, 29, 0.1);
+      --shadow-lg: 0 12px 28px rgba(31, 36, 29, 0.16);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       2. STICKY HEADER & FOOTER
+       ========================================================================== */
+    .app-header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.85rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 1460px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.9rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .brand-emblem {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #245c3b 0%, #7c5832 62%, #b4532a 100%);
+      color: #fcfaf5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.85rem;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.16rem 0.58rem;
+      border-radius: 999px;
+      background: var(--accent-forest-soft);
+      color: var(--accent-forest);
+      border: 1px solid rgba(36, 92, 59, 0.3);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-forest);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .app-footer {
+      margin-top: auto;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-color);
+      padding: 0.9rem 1.5rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      max-width: 1460px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    /* ==========================================================================
+       3. LAYOUT CONTAINER, CARDS & TWO-COLUMN WORKSPACE
+       ========================================================================== */
+    .main-container {
+      max-width: 1460px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .lab-notice {
+      background: rgba(183, 121, 31, 0.12);
+      border: 1px solid rgba(183, 121, 31, 0.45);
+      border-left: 4px solid var(--accent-amber);
+      border-radius: var(--radius-md);
+      padding: 0.65rem 1rem;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .lab-notice strong {
+      color: var(--accent-terracotta);
+    }
+
+    .mode-banner {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    @media (max-width: 900px) {
+      .mode-banner {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mode-switch-group {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    @media (max-width: 580px) {
+      .mode-switch-group {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mode-card-btn {
+      padding: 0.7rem 0.95rem;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-subtle);
+      background: var(--bg-surface-alt);
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .mode-card-btn:hover {
+      border-color: var(--accent-forest);
+    }
+
+    .mode-card-btn.active {
+      border-color: var(--accent-forest);
+      background: var(--accent-forest-soft);
+      box-shadow: inset 0 0 0 1px var(--accent-forest);
+    }
+
+    .mode-card-btn strong {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--text-primary);
+    }
+
+    .mode-card-btn span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 0.1rem;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 1.2rem;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stack-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 0.78rem 1.1rem;
+      background: var(--bg-surface-alt);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .card-body {
+      padding: 1.05rem 1.15rem;
+    }
+
+    /* ==========================================================================
+       4. BUTTONS, FORM INPUTS & SLIDERS
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.36rem;
+      padding: 0.45rem 0.82rem;
+      font-size: 0.81rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      user-select: none;
+      min-height: 34px;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-surface-alt);
+      border-color: var(--accent-forest);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent-forest);
+      color: #fcfaf5;
+      border-color: var(--accent-forest);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-forest-hover);
+      border-color: var(--accent-forest-hover);
+    }
+
+    .btn-terracotta {
+      background: var(--accent-terracotta);
+      color: #fff8f5;
+      border-color: var(--accent-terracotta);
+    }
+
+    .btn-danger {
+      background: rgba(153, 27, 27, 0.1);
+      color: var(--risk-severe);
+      border-color: rgba(153, 27, 27, 0.35);
+    }
+
+    .btn-active {
+      background: var(--accent-forest-soft);
+      color: var(--accent-forest);
+      border-color: var(--accent-forest);
+      box-shadow: inset 0 0 0 1px var(--accent-forest);
+    }
+
+    .btn-sm {
+      padding: 0.28rem 0.6rem;
+      font-size: 0.75rem;
+      min-height: 28px;
+    }
+
+    input[type="text"],
+    select {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 0.42rem 0.65rem;
+      font-size: 0.81rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent-forest);
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent-forest);
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* ==========================================================================
+       5. CANVAS STAGE, LOUPE & WHITE BALANCE BAR
+       ========================================================================== */
+    .input-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 0.7rem;
+    }
+
+    .wb-strip {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.52rem 0.72rem;
+      margin-bottom: 0.7rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.76rem;
+    }
+
+    .wb-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    .wb-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+    }
+
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      min-height: 320px;
+      background: var(--bg-inset);
+      border: 2px dashed var(--border-color);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .canvas-stage.has-image {
+      border-style: solid;
+    }
+
+    .canvas-stage.drag-over {
+      border-color: var(--accent-forest);
+      background: var(--accent-forest-soft);
+    }
+
+    #soilCanvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      cursor: crosshair;
+    }
+
+    #soilVideo {
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      display: none;
+      background: #1a1815;
+    }
+
+    .empty-placeholder {
+      text-align: center;
+      padding: 1.6rem 1rem;
+      color: var(--text-muted);
+      max-width: 390px;
+    }
+
+    .view-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.7rem;
+    }
+
+    .sliders-panel {
+      margin-top: 0.65rem;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.6rem;
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.65rem 0.75rem;
+      font-size: 0.76rem;
+    }
+
+    @media (max-width: 560px) {
+      .sliders-panel {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.22rem;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       6. SOIL CHEMISTRY READOUTS, PH SPECTRUM & WEATHER MICROCLIMATE
+       ========================================================================== */
+    .ph-hero-card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 1rem;
+      align-items: center;
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.85rem;
+      margin-bottom: 0.85rem;
+    }
+
+    @media (max-width: 520px) {
+      .ph-hero-card {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ph-badge-box {
+      background: var(--bg-surface);
+      border: 2px solid var(--accent-forest);
+      border-radius: var(--radius-md);
+      padding: 0.65rem 0.9rem;
+      text-align: center;
+      min-width: 125px;
+    }
+
+    .ph-num {
+      font-family: var(--font-mono);
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--accent-forest);
+      line-height: 1.1;
+    }
+
+    .ph-sub {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    .ph-ruler {
+      margin-top: 0.55rem;
+    }
+
+    .ph-ruler-track {
+      height: 9px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #dc2626 0%, #f59e0b 32%, #16a34a 52%, #0284c7 72%, #7c3aed 100%);
+      position: relative;
+    }
+
+    .ph-ruler-marker {
+      position: absolute;
+      top: -4px;
+      width: 6px;
+      height: 17px;
+      background: #1f241d;
+      border: 2px solid #ffffff;
+      border-radius: 3px;
+      transform: translateX(-50%);
+      transition: left 0.25s ease;
+    }
+
+    .ph-ruler-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.67rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      margin-top: 0.28rem;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .metric-box {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.6rem 0.72rem;
+    }
+
+    .metric-lbl {
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 0.12rem;
+    }
+
+    .metric-note {
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+      margin-top: 0.1rem;
+    }
+
+    .color-telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .ct-box {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.65rem;
+    }
+
+    .ct-title {
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.15rem;
+    }
+
+    .ct-body {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.38;
+    }
+
+    .agronomy-box {
+      background: var(--accent-forest-soft);
+      border-left: 4px solid var(--accent-forest);
+      border-radius: var(--radius-sm);
+      padding: 0.68rem 0.85rem;
+      font-size: 0.8rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .save-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .save-bar input {
+      flex: 1;
+      min-width: 150px;
+    }
+
+    /* Weather Panel */
+    .wx-search-bar {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .wx-search-bar input {
+      flex: 1;
+      min-width: 100px;
+    }
+
+    .wx-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    @media (max-width: 540px) {
+      .wx-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .wx-kpi {
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem 0.6rem;
+    }
+
+    .wx-kpi span {
+      display: block;
+      font-size: 0.67rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .wx-kpi strong {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+    }
+
+    .wx-sliders {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+      background: var(--bg-surface-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.65rem 0.75rem;
+      font-size: 0.75rem;
+    }
+
+    @media (max-width: 540px) {
+      .wx-sliders {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ==========================================================================
+       7. TABS, TABLES, KNN CONTROLS, TOASTS & PRINT VIEW
+       ========================================================================== */
+    .tabs-bar {
+      display: flex;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface-alt);
+      padding: 0 1rem;
+      gap: 0.4rem;
+      overflow-x: auto;
+    }
+
+    .tab-trigger {
+      padding: 0.7rem 0.95rem;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-trigger.active {
+      color: var(--accent-forest);
+      border-bottom-color: var(--accent-forest);
+    }
+
+    .tab-panel {
+      display: none;
+      padding: 1.1rem;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+
+    th {
+      background: var(--bg-surface-alt);
+      color: var(--text-secondary);
+      font-weight: 700;
+      padding: 0.58rem 0.7rem;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 0.54rem 0.7rem;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 1.2rem;
+      right: 1.2rem;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      max-width: 360px;
+    }
+
+    .toast-item {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--accent-forest);
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 0.9rem;
+      box-shadow: var(--shadow-lg);
+      font-size: 0.81rem;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+      }
+      .app-header,
+      .app-footer,
+      .lab-notice,
+      .no-print,
+      .input-toolbar,
+      .wb-strip,
+      .view-pills,
+      .sliders-panel,
+      .wx-search-bar,
+      .wx-sliders,
+      .save-bar,
+      .tabs-bar {
+        display: none !important;
+      }
+      .card {
+        box-shadow: none !important;
+        border: 1px solid #d1d5db !important;
+        margin-bottom: 1rem;
+      }
+      .tab-panel {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       STICKY HEADER
+       ======================================================================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-emblem">SOIL&bull;AI</div>
+        <div class="brand-text">
+          <h1>
+            AI Soil Chemistry Analyzer
+            <span class="status-chip" id="engineStatusChip">
+              <span class="status-dot"></span>
+              <span id="engineStatusText">OFFLINE READY &bull; D65 + KNN</span>
+            </span>
+          </h1>
+          <p>Optical Pedology &amp; Extract pH Colorimetry &bull; Von Kries White Balance &bull; Open-Meteo Soil Microclimate Fusion</p>
+        </div>
+      </div>
+
+      <div class="header-actions no-print">
+        <button type="button" class="btn btn-sm" id="btnSamplePresetCycle">
+          &#127793; Cycle Soil Sample
+        </button>
+        <button type="button" class="btn btn-sm" id="btnExportCsv">
+          &#128196; Export CSV
+        </button>
+        <button type="button" class="btn btn-sm" id="btnPrintPdf">
+          &#128424; Print / PDF Report
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+
+    <!-- Screening Notice -->
+    <div class="lab-notice" role="note">
+      <strong>Agronomy Screening Notice:</strong> Optical colorimetry and soil microclimate fusion provide rapid field screening estimates of Soil Organic Matter (SOM %), Iron Oxide/Carbonate cues, extract pH, and salinity/leaching risk. Wet soil darkens naturally (lower <em>L*</em> and <em>V</em>), so moisture compensation is applied; quantitative pH, EC, CEC, and NPK require accredited laboratory titration/extraction.
+    </div>
+
+    <!-- ======================================================================
+         TOP MODE SWITCHER: DIRECT SOIL SURFACE VS. LIQUID EXTRACT / PH STRIP
+         ====================================================================== -->
+    <section class="card">
+      <div class="card-body" style="padding: 0.85rem 1.1rem;">
+        <div class="mode-banner">
+          <div class="mode-switch-group">
+            <button type="button" class="mode-card-btn active" id="btnModePedology" data-analysismode="pedology">
+              <strong>&#127790; 1. Direct Soil Surface / Pedology Mode</strong>
+              <span>Estimates SOM %, Iron Oxide, Carbonate Whiteness, pH Band, Salinity &amp; CEC</span>
+            </button>
+            <button type="button" class="mode-card-btn" id="btnModeExtract" data-analysismode="extract">
+              <strong>&#129514; 2. Soil-Extract / pH Test Strip Mode</strong>
+              <span>Analyzes soil suspension or indicator strip via RGB/HSV/CIELAB for pH (4.0–9.5)</span>
+            </button>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;" class="no-print">
+            <label for="knnKSelect" style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary);">KNN Neighbors (K):</label>
+            <select id="knnKSelect">
+              <option value="1">K = 1 (Nearest)</option>
+              <option value="3" selected>K = 3 (Balanced)</option>
+              <option value="5">K = 5 (Smoothed)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TWO-COLUMN WORKSPACE: LEFT (OPTICAL LAB + WEATHER) | RIGHT (CHEMISTRY + KNN)
+         ====================================================================== -->
+    <div class="workspace-grid">
+
+      <!-- LEFT COLUMN: OPTICAL SAMPLE STAGE + SOIL MICROCLIMATE / WEATHER -->
+      <div class="stack-col">
+
+        <!-- Card L1: Optical Soil Stage, Von Kries WB & 8x Loupe -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">&#128247; Soil Sample Stage &amp; Von Kries White Balance</div>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <span class="mono" style="font-size: 0.72rem; color: var(--text-muted);" id="pixelReadout">Pixel: --</span>
+              <canvas id="pixelLoupe" width="44" height="44" title="8x Pixel Loupe"
+                style="border-radius: 6px; border: 1px solid var(--border-color); image-rendering: pixelated;"></canvas>
+            </div>
+          </div>
+          <div class="card-body">
+
+            <div class="input-toolbar no-print">
+              <label class="btn btn-primary" for="soilFileInput" style="cursor: pointer;">
+                &#128193; Upload Photo
+              </label>
+              <input type="file" id="soilFileInput" accept="image/*" style="display: none;" />
+
+              <button type="button" class="btn" id="btnOpenCam">&#127909; Live Camera</button>
+              <button type="button" class="btn btn-terracotta" id="btnSnapCam" style="display: none;">&#128248; Capture</button>
+              <button type="button" class="btn btn-danger" id="btnCloseCam" style="display: none;">&#9632; Stop</button>
+
+              <select id="syntheticSoilSelect" title="Built-in Synthetic Soil & Strip Samples">
+                <option value="">-- Load Built-in Soil / Strip Sample --</option>
+                <option value="loam_rich">Rich Dark Loam (High Humus, Balanced)</option>
+                <option value="calcareous_clay">Calcareous Alkaline Clay (Pale Chalky Carbonate)</option>
+                <option value="acid_laterite">Acidic Laterite / Red Soil (Iron Oxide Rubefaction)</option>
+                <option value="saline_crust">Saline White-Crust Soil (Salt Efflorescence)</option>
+                <option value="sandy_quartz">Sandy Quartz Soil (Low SOM, Coarse Grain)</option>
+                <option value="peat_organic">Peaty Organic Topsoil (Dark Fibrous Humus)</option>
+                <option value="ph_strip_acid">Extract Strip: Acidic (~pH 5.2 Orange-Red)</option>
+                <option value="ph_strip_alk">Extract Strip: Alkaline (~pH 8.4 Blue-Green)</option>
+              </select>
+            </div>
+
+            <div class="wb-strip no-print">
+              <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+                <button type="button" class="btn btn-sm" id="btnPickWbRef" title="Click a white reference card or neutral stone edge to apply Von Kries chromatic adaptation">
+                  &#127919; Pick White Ref
+                </button>
+                <button type="button" class="btn btn-sm" id="btnClearWbRef" disabled>Reset WB</button>
+              </div>
+              <div class="wb-indicator">
+                <span class="wb-swatch" id="wbSwatch"></span>
+                <span id="wbLabel">Von Kries: Neutral D65</span>
+              </div>
+            </div>
+
+            <div class="canvas-stage" id="dropStage">
+              <video id="soilVideo" autoplay playsinline muted></video>
+              <canvas id="soilCanvas" style="display: none;"></canvas>
+
+              <div class="empty-placeholder" id="emptyPlaceholder">
+                <h3 style="font-size: 0.96rem; color: var(--text-primary); margin-bottom: 0.3rem;">
+                  Drop a Soil Sample, Extract, or pH Strip Photo
+                </h3>
+                <p style="font-size: 0.79rem; margin-bottom: 0.75rem;">
+                  Drag &amp; drop an image, use your live camera, or load a synthetic soil profile to inspect soil chemistry and microclimate fusion.
+                </p>
+                <button type="button" class="btn btn-primary btn-sm" id="btnLoadDefaultSample">
+                  Load Rich Dark Loam Sample
+                </button>
+              </div>
+            </div>
+
+            <div class="view-pills no-print">
+              <button type="button" class="btn btn-sm btn-active" data-view="overlay">&#127912; Chemistry Overlay</button>
+              <button type="button" class="btn btn-sm" data-view="balanced">&#128065; White-Balanced Original</button>
+              <button type="button" class="btn btn-sm" data-view="oxide_map">&#129517; Organic / Iron-Oxide Map</button>
+            </div>
+
+            <div class="sliders-panel no-print">
+              <div class="slider-field">
+                <div class="slider-top">
+                  <label for="roiPadSlider">ROI Sampling Box</label>
+                  <span class="mono" id="roiPadVal">80% Center</span>
+                </div>
+                <input type="range" id="roiPadSlider" min="5" max="40" value="10" />
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-top">
+                  <label for="moistOverrideSlider">Sample Moisture (Est.)</label>
+                  <span class="mono" id="moistOverrideVal">24%</span>
+                </div>
+                <input type="range" id="moistOverrideSlider" min="2" max="60" value="24" />
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-top">
+                  <label for="overlayAlphaSlider">Overlay Opacity</label>
+                  <span class="mono" id="overlayAlphaVal">45%</span>
+                </div>
+                <input type="range" id="overlayAlphaSlider" min="0" max="90" value="45" />
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- Card L2: Open-Meteo Weather & Soil Microclimate Fusion -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">&#127780; Weather &amp; Soil Microclimate (Open-Meteo + Offline)</div>
+            <span class="status-chip" id="wxBadge">OFFLINE PRESET</span>
+          </div>
+          <div class="card-body">
+
+            <div class="wx-search-bar no-print">
+              <input type="text" id="wxCityInput" placeholder="City (e.g., Chakwal, Lahore, Fresno, Nairobi)" />
+              <button type="button" class="btn btn-primary btn-sm" id="btnFetchWxCity">&#128269; Fetch Live</button>
+              <button type="button" class="btn btn-sm" id="btnFetchWxGps" title="Use GPS coordinates">&#128205; GPS</button>
+            </div>
+
+            <div style="margin-bottom: 0.65rem;" class="no-print">
+              <select id="wxPresetSelect" style="width: 100%;">
+                <option value="">-- Select Offline Microclimate Scenario --</option>
+                <option value="temperate_loam">Temperate Loam Climate (Soil 18°C, Moist 26%, Rain 2mm, ET0 3.2mm)</option>
+                <option value="arid_saline">Arid High-Evaporation Climate (Soil 31°C, Dry 9%, Rain 0mm, ET0 7.8mm)</option>
+                <option value="humid_leaching">High-Rainfall Leaching Climate (Soil 24°C, Wet 42%, Rain 28mm, ET0 2.1mm)</option>
+                <option value="cool_peat">Cool Humid Topsoil (Soil 11°C, Moist 35%, Rain 8mm, ET0 1.4mm)</option>
+              </select>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; font-size: 0.77rem; margin-bottom: 0.6rem;">
+              <strong id="wxLocationLabel">Temperate Loam Microclimate</strong>
+              <span class="mono" style="color: var(--text-muted);" id="wxSyncStamp">Offline Ready</span>
+            </div>
+
+            <div class="wx-kpis">
+              <div class="wx-kpi">
+                <span>Soil Temp (0–7 / 7–28cm)</span>
+                <strong id="wxSoilTempVal">18.0° / 17.2°C</strong>
+              </div>
+              <div class="wx-kpi">
+                <span>Soil Moist (0–7 / 7–28cm)</span>
+                <strong id="wxSoilMoistVal">26% / 28%</strong>
+              </div>
+              <div class="wx-kpi">
+                <span>Rain / ET0</span>
+                <strong id="wxRainEt0Val">2.0 / 3.2 mm</strong>
+              </div>
+              <div class="wx-kpi">
+                <span>Air Temp / RH</span>
+                <strong id="wxAirRhVal">21.5°C / 62%</strong>
+              </div>
+              <div class="wx-kpi">
+                <span>Moisture Darkening</span>
+                <strong id="wxDarkeningFactor">0.84× L* Adj</strong>
+              </div>
+              <div class="wx-kpi">
+                <span>Leaching / Salinization</span>
+                <strong id="wxClimateBiasVal">Balanced</strong>
+              </div>
+            </div>
+
+            <div class="wx-sliders no-print">
+              <div class="slider-field">
+                <div class="slider-top">
+                  <label for="wxSoilMoistSlider">Topsoil Moisture (0–7 cm)</label>
+                  <span class="mono" id="wxSoilMoistSliderVal">26%</span>
+                </div>
+                <input type="range" id="wxSoilMoistSlider" min="3" max="55" value="26" />
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-top">
+                  <label for="wxRainSlider">Recent Rainfall (mm)</label>
+                  <span class="mono" id="wxRainSliderVal">2 mm</span>
+                </div>
+                <input type="range" id="wxRainSlider" min="0" max="60" value="2" />
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-top">
+                  <label for="wxTempSlider">Soil Surface Temp (°C)</label>
+                  <span class="mono" id="wxTempSliderVal">18°C</span>
+                </div>
+                <input type="range" id="wxTempSlider" min="-2" max="45" value="18" />
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-top">
+                  <label for="wxEt0Slider">Evapotranspiration ET0 (mm)</label>
+                  <span class="mono" id="wxEt0SliderVal">3.2 mm</span>
+                </div>
+                <input type="range" id="wxEt0Slider" min="5" max="110" value="32" />
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN: SOIL CHEMISTRY DIAGNOSTICS + TRAINABLE KNN CLASSIFIER -->
+      <div class="stack-col">
+
+        <!-- Card R1: Chemistry Estimates, pH Scale, Colorimetry & Agronomy Guidance -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">&#129516; Soil Chemistry Diagnostics &amp; Agronomy Guidance</div>
+            <span class="status-chip" id="riskBadge" style="background: var(--accent-forest-soft); color: var(--accent-forest);">
+              Optimal Loam
+            </span>
+          </div>
+          <div class="card-body">
+
+            <div class="ph-hero-card">
+              <div class="ph-badge-box" id="phBadgeBox">
+                <div class="ph-num" id="estPhValue">--</div>
+                <div class="ph-sub" id="estPhLabel">Est. Soil pH</div>
+              </div>
+
+              <div>
+                <div style="font-size: 0.86rem; font-weight: 700;" id="knnPredictionTitle">
+                  KNN Classification: Awaiting Sample
+                </div>
+                <div style="font-size: 0.76rem; color: var(--text-muted);" id="knnNeighborDetail">
+                  Nearest neighbor distance (&Delta;E*): --
+                </div>
+
+                <div class="ph-ruler">
+                  <div class="ph-ruler-track">
+                    <div class="ph-ruler-marker" id="phMarker" style="left: 45%;"></div>
+                  </div>
+                  <div class="ph-ruler-labels">
+                    <span>4.0 Acid</span>
+                    <span>5.5</span>
+                    <span>6.8 Neutral</span>
+                    <span>8.0</span>
+                    <span>9.5 Alkaline</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-lbl" id="m1Lbl">Est. Soil Organic Matter (SOM)</div>
+                <div class="metric-val" id="m1Val">-- %</div>
+                <div class="metric-note" id="m1Note">Moisture-compensated humus cue</div>
+              </div>
+
+              <div class="metric-box">
+                <div class="metric-lbl" id="m2Lbl">Iron Oxide / Rubefaction</div>
+                <div class="metric-val" id="m2Val">--</div>
+                <div class="metric-note" id="m2Note">Redness / Hematite-Goethite cue</div>
+              </div>
+
+              <div class="metric-box">
+                <div class="metric-lbl" id="m3Lbl">Carbonate / Salinity Risk</div>
+                <div class="metric-val" id="m3Val">--</div>
+                <div class="metric-note" id="m3Note">Calcareous lightness &amp; EC risk</div>
+              </div>
+
+              <div class="metric-box">
+                <div class="metric-lbl" id="m4Lbl">CEC &amp; Fertility Potential</div>
+                <div class="metric-val" id="m4Val">--</div>
+                <div class="metric-note" id="m4Note">Texture &amp; organic exchange</div>
+              </div>
+            </div>
+
+            <div class="color-telemetry-grid">
+              <div class="ct-box">
+                <div class="ct-title">sRGB &amp; HSV</div>
+                <div class="ct-body" id="ctRgbHsv">RGB: --<br>HSV: --</div>
+              </div>
+              <div class="ct-box">
+                <div class="ct-title">CIELAB (D65)</div>
+                <div class="ct-body" id="ctLab">L*: --<br>a*: --<br>b*: --</div>
+              </div>
+              <div class="ct-box">
+                <div class="ct-title">Grain &amp; Oxide Map</div>
+                <div class="ct-body" id="ctTexture">StdDev: --<br>Oxide/Org: --</div>
+              </div>
+            </div>
+
+            <div class="agronomy-box" id="agronomyAdviceBox">
+              <strong>Nutrient &amp; Amendment Screening Guidance:</strong> Load or capture a soil sample or pH strip to generate tailored soil amendment and nutrient availability guidance.
+            </div>
+
+            <div class="save-bar no-print">
+              <input type="text" id="sampleLabelInput" placeholder="Plot / Sample ID (e.g., North Field Block A, Orchard #2)" />
+              <button type="button" class="btn btn-primary" id="btnSaveInspection">&#128190; Save Inspection</button>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- Card R2: On-Device Trainable KNN Classifier -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-title">&#129302; Trainable KNN Soil Classifier (<span id="knnSampleCount">12</span> Samples)</div>
+            <button type="button" class="btn btn-sm btn-danger no-print" id="btnClearCustomKnn">Clear Custom Samples</button>
+          </div>
+          <div class="card-body">
+            <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 0.7rem;">
+              Add the currently sampled ROI colorimetry &amp; moisture features as a labeled training point in <code>localStorage</code> to refine local soil classification.
+            </p>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.75rem;" class="no-print">
+              <select id="knnClassSelect" style="flex: 1; min-width: 175px;">
+                <option value="Optimal Loam">Optimal Loam</option>
+                <option value="Acidic / Leached">Acidic / Leached</option>
+                <option value="Calcareous / Alkaline">Calcareous / Alkaline</option>
+                <option value="Saline / Degraded">Saline / Degraded</option>
+              </select>
+              <input type="text" id="knnNoteInput" placeholder="Optional note (e.g., Clay loam)" style="flex: 1; min-width: 130px;" />
+              <button type="button" class="btn btn-primary btn-sm" id="btnAddKnnSample">+ Add Training Sample</button>
+            </div>
+
+            <div class="table-wrap" style="max-height: 195px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Swatch</th>
+                    <th>Class Label</th>
+                    <th>CIELAB (L*, a*, b*)</th>
+                    <th>Moist %</th>
+                    <th>Type</th>
+                  </tr>
+                </thead>
+                <tbody id="knnTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         BOTTOM PANEL: INSPECTION HISTORY, CSV & METHODOLOGY
+         ====================================================================== -->
+    <section class="card">
+      <div class="tabs-bar no-print">
+        <button type="button" class="tab-trigger active" data-tab="panelHistory">
+          &#128203; Saved Soil Inspections (<span id="histCountSpan">0</span>)
+        </button>
+        <button type="button" class="tab-trigger" data-tab="panelMethods">
+          &#128218; Colorimetry, Moisture Compensation &amp; Fusion Notes
+        </button>
+      </div>
+
+      <div class="tab-panel active" id="panelHistory">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
+          <span style="font-size: 0.8rem; color: var(--text-secondary);">
+            Stored locally in <code>localStorage</code> with sample thumbnails, estimated pH, SOM %, microclimate metrics, and notes.
+          </span>
+          <button type="button" class="btn btn-sm btn-danger no-print" id="btnClearHistory">Clear History</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Thumb</th>
+                <th>Time</th>
+                <th>Sample / Plot</th>
+                <th>Mode</th>
+                <th>Est. pH</th>
+                <th>SOM / Metric</th>
+                <th>KNN Class</th>
+                <th>Soil Moist / Temp</th>
+                <th class="no-print">Action</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr>
+                <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 1.4rem;">
+                  No saved soil inspections yet.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="panelMethods">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0.9rem; font-size: 0.8rem;">
+          <div class="metric-box">
+            <div class="metric-lbl">Von Kries Chromatic Adaptation</div>
+            <div class="metric-note" style="margin-top: 0.25rem; color: var(--text-secondary);">
+              Clicking a white reference card or neutral stone normalizes per-channel RGB gains toward D65 illuminant reference so camera auto-white-balance shifts do not bias pH or organic matter cues.
+            </div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-lbl">Moisture-Darkening Compensation</div>
+            <div class="metric-note" style="margin-top: 0.25rem; color: var(--text-secondary);">
+              Water films lower diffuse reflectance (<em>L*</em> and <em>V</em>). Topsoil moisture (0–7 cm) scales a lightness recovery factor before estimating Soil Organic Matter (SOM %), preventing wet soil from being misread as high-humus peat.
+            </div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-lbl">Climate Leaching &amp; Salinity Fusion</div>
+            <div class="metric-note" style="margin-top: 0.25rem; color: var(--text-secondary);">
+              High rainfall relative to evapotranspiration (ET0) nudges pH slightly downward (cation leaching), whereas high ET0 with low rainfall and high pale chroma increases salinization/carbonate risk alerts.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <span>AI Soil Chemistry Analyzer &bull; 100% Client-Side Optical Colorimetry &amp; Microclimate Fusion</span>
+      <span class="mono">Keyless Open-Meteo Integration + Offline Fallback</span>
+    </div>
+  </footer>
+
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ======================================================================
+         1. CONSTANTS & STORAGE KEYS
+         ====================================================================== */
+      const STORAGE = {
+        HISTORY: "ai_soil_chem_history_v1",
+        KNN: "ai_soil_chem_knn_v1"
+      };
+
+      const KNN_CLASSES = [
+        "Optimal Loam",
+        "Acidic / Leached",
+        "Calcareous / Alkaline",
+        "Saline / Degraded"
+      ];
+
+      const SEED_KNN_SAMPLES = [
+        { classLabel: "Optimal Loam",         rgb: [92, 68, 48],    moisture: 25, note: "Rich dark loam seed",       isCustom: false },
+        { classLabel: "Optimal Loam",         rgb: [108, 82, 58],   moisture: 20, note: "Balanced humus loam",       isCustom: false },
+        { classLabel: "Optimal Loam",         rgb: [84, 62, 44],    moisture: 30, note: "Moist fertile topsoil",     isCustom: false },
+        { classLabel: "Acidic / Leached",     rgb: [158, 76, 52],   moisture: 28, note: "Iron-rich acidic red soil", isCustom: false },
+        { classLabel: "Acidic / Leached",     rgb: [142, 68, 48],   moisture: 35, note: "Leached laterite horizon",   isCustom: false },
+        { classLabel: "Acidic / Leached",     rgb: [166, 88, 60],   moisture: 22, note: "Weathered oxide clay",      isCustom: false },
+        { classLabel: "Calcareous / Alkaline",rgb: [198, 188, 166], moisture: 15, note: "Calcareous pale marl",      isCustom: false },
+        { classLabel: "Calcareous / Alkaline",rgb: [184, 174, 152], moisture: 18, note: "Carbonate-rich clay",       isCustom: false },
+        { classLabel: "Calcareous / Alkaline",rgb: [206, 196, 176], moisture: 12, note: "Alkaline chalky soil",      isCustom: false },
+        { classLabel: "Saline / Degraded",    rgb: [222, 219, 212], moisture: 10, note: "White salt crust surface",  isCustom: false },
+        { classLabel: "Saline / Degraded",    rgb: [212, 206, 194], moisture: 14, note: "Efflorescent saline soil",  isCustom: false },
+        { classLabel: "Saline / Degraded",    rgb: [196, 188, 174], moisture: 12, note: "Degraded salt-affected",    isCustom: false }
+      ];
+
+      /* ======================================================================
+         2. STATE & PERSISTENCE
+         ====================================================================== */
+      let historyRecords = loadStorage(STORAGE.HISTORY, []);
+      let knnSamples = loadStorage(STORAGE.KNN, null);
+      if (!Array.isArray(knnSamples) || knnSamples.length === 0) {
+        knnSamples = SEED_KNN_SAMPLES.map((s, idx) => ({
+          id: "seed_" + idx,
+          classLabel: s.classLabel,
+          rgb: [...s.rgb],
+          lab: rgbToLab(s.rgb),
+          moisture: s.moisture,
+          note: s.note,
+          isCustom: false
+        }));
+        saveStorage(STORAGE.KNN, knnSamples);
+      }
+
+      const state = {
+        analysisMode: "pedology", // 'pedology' | 'extract'
+        viewMode: "overlay",      // 'overlay' | 'balanced' | 'oxide_map'
+        hasImage: false,
+        cameraStream: null,
+        wbRefRGB: null,           // [r, g, b] picked white/neutral reference
+        pickingWb: false,
+        roiPadPct: 10,            // Inset margin % on each side (10% => 80% center box)
+        moisturePct: 24,          // Topsoil moisture % used for darkening compensation
+        overlayAlpha: 0.45,
+        knnK: 3,
+
+        microclimate: {
+          location: "Temperate Loam Microclimate",
+          isLive: false,
+          stamp: "Offline Ready",
+          soilTemp0_7: 18.0,
+          soilTemp7_28: 17.2,
+          soilMoist0_7: 26,
+          soilMoist7_28: 28,
+          rainMm: 2.0,
+          et0Mm: 3.2,
+          airTempC: 21.5,
+          rhPct: 62
+        },
+
+        currentAnalysis: null,
+        currentPresetIdx: 0
+      };
+
+      const PRESET_LIST = [
+        "loam_rich",
+        "calcareous_clay",
+        "acid_laterite",
+        "saline_crust",
+        "sandy_quartz",
+        "peat_organic",
+        "ph_strip_acid",
+        "ph_strip_alk"
+      ];
+
+      /* ======================================================================
+         3. COLORIMETRY MATH (sRGB, HSV, CIELAB D65, DELTA-E, KNN)
+         ====================================================================== */
+      function clamp(v, lo, hi) {
+        return Math.min(hi, Math.max(lo, v));
+      }
+
+      function rgbToHex([r, g, b]) {
+        return "#" + [r, g, b]
+          .map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, "0"))
+          .join("")
+          .toUpperCase();
+      }
+
+      function rgbToHsv([r, g, b]) {
+        const rn = r / 255, gn = g / 255, bn = b / 255;
+        const max = Math.max(rn, gn, bn);
+        const min = Math.min(rn, gn, bn);
+        const d = max - min;
+        let h = 0;
+        const s = max === 0 ? 0 : d / max;
+        const v = max;
+
+        if (d !== 0) {
+          switch (max) {
+            case rn: h = ((gn - bn) / d + (gn < bn ? 6 : 0)) / 6; break;
+            case gn: h = ((bn - rn) / d + 2) / 6; break;
+            case bn: h = ((rn - gn) / d + 4) / 6; break;
+          }
+        }
+        return {
+          h: Math.round(h * 360),
+          s: Math.round(s * 100),
+          v: Math.round(v * 100)
+        };
+      }
+
+      function rgbToLab([r, g, b]) {
+        let lr = r / 255, lg = g / 255, lb = b / 255;
+        lr = lr > 0.04045 ? Math.pow((lr + 0.055) / 1.055, 2.4) : lr / 12.92;
+        lg = lg > 0.04045 ? Math.pow((lg + 0.055) / 1.055, 2.4) : lg / 12.92;
+        lb = lb > 0.04045 ? Math.pow((lb + 0.055) / 1.055, 2.4) : lb / 12.92;
+
+        // D65 illuminant reference
+        const x = (lr * 0.4124564 + lg * 0.3575761 + lb * 0.1804375) / 0.95047;
+        const y = (lr * 0.2126729 + lg * 0.7151522 + lb * 0.0721750) / 1.00000;
+        const z = (lr * 0.0193339 + lg * 0.1191920 + lb * 0.9503041) / 1.08883;
+
+        const f = t => (t > 0.008856 ? Math.cbrt(t) : (7.787 * t) + (16 / 116));
+        return {
+          L: (116 * f(y)) - 16,
+          a: 500 * (f(x) - f(y)),
+          b: 200 * (f(y) - f(z))
+        };
+      }
+
+      function deltaE(l1, l2) {
+        return Math.sqrt(
+          Math.pow(l1.L - l2.L, 2) +
+          Math.pow(l1.a - l2.a, 2) +
+          Math.pow(l1.b - l2.b, 2)
+        );
+      }
+
+      function classifyWithKNN(rgb, moisturePct, k) {
+        const lab = rgbToLab(rgb);
+        const scored = knnSamples.map(sample => {
+          const sLab = sample.lab || rgbToLab(sample.rgb);
+          const colorDist = deltaE(lab, sLab);
+          const moistDist = Math.abs(moisturePct - (sample.moisture ?? 20)) * 0.35;
+          const dist = Math.sqrt(colorDist * colorDist + moistDist * moistDist);
+          return { classLabel: sample.classLabel, dist };
+        });
+
+        scored.sort((a, b) => a.dist - b.dist);
+        const neighbors = scored.slice(0, clamp(k, 1, scored.length));
+
+        const votes = {};
+        const distSums = {};
+        for (const n of neighbors) {
+          const weight = 1 / (n.dist + 0.25);
+          votes[n.classLabel] = (votes[n.classLabel] || 0) + weight;
+          distSums[n.classLabel] = (distSums[n.classLabel] || 0) + n.dist;
+        }
+
+        let bestClass = KNN_CLASSES[0];
+        let bestScore = -1;
+        for (const [cls, score] of Object.entries(votes)) {
+          if (score > bestScore) {
+            bestScore = score;
+            bestClass = cls;
+          }
+        }
+
+        return {
+          classLabel: bestClass,
+          nearestDist: +neighbors[0].dist.toFixed(1)
+        };
+      }
+
+      /* ======================================================================
+         4. DOM REFERENCES & CANVAS PIPELINE
+         ====================================================================== */
+      const dom = {
+        engineStatusText: document.getElementById("engineStatusText"),
+        btnSamplePresetCycle: document.getElementById("btnSamplePresetCycle"),
+        btnExportCsv: document.getElementById("btnExportCsv"),
+        btnPrintPdf: document.getElementById("btnPrintPdf"),
+        knnKSelect: document.getElementById("knnKSelect"),
+
+        soilFileInput: document.getElementById("soilFileInput"),
+        btnOpenCam: document.getElementById("btnOpenCam"),
+        btnSnapCam: document.getElementById("btnSnapCam"),
+        btnCloseCam: document.getElementById("btnCloseCam"),
+        soilVideo: document.getElementById("soilVideo"),
+        soilCanvas: document.getElementById("soilCanvas"),
+        dropStage: document.getElementById("dropStage"),
+        emptyPlaceholder: document.getElementById("emptyPlaceholder"),
+        btnLoadDefaultSample: document.getElementById("btnLoadDefaultSample"),
+        syntheticSoilSelect: document.getElementById("syntheticSoilSelect"),
+
+        btnPickWbRef: document.getElementById("btnPickWbRef"),
+        btnClearWbRef: document.getElementById("btnClearWbRef"),
+        wbSwatch: document.getElementById("wbSwatch"),
+        wbLabel: document.getElementById("wbLabel"),
+        pixelReadout: document.getElementById("pixelReadout"),
+        pixelLoupe: document.getElementById("pixelLoupe"),
+
+        roiPadSlider: document.getElementById("roiPadSlider"),
+        roiPadVal: document.getElementById("roiPadVal"),
+        moistOverrideSlider: document.getElementById("moistOverrideSlider"),
+        moistOverrideVal: document.getElementById("moistOverrideVal"),
+        overlayAlphaSlider: document.getElementById("overlayAlphaSlider"),
+        overlayAlphaVal: document.getElementById("overlayAlphaVal"),
+
+        // Weather elements
+        wxCityInput: document.getElementById("wxCityInput"),
+        btnFetchWxCity: document.getElementById("btnFetchWxCity"),
+        btnFetchWxGps: document.getElementById("btnFetchWxGps"),
+        wxPresetSelect: document.getElementById("wxPresetSelect"),
+        wxBadge: document.getElementById("wxBadge"),
+        wxLocationLabel: document.getElementById("wxLocationLabel"),
+        wxSyncStamp: document.getElementById("wxSyncStamp"),
+        wxSoilTempVal: document.getElementById("wxSoilTempVal"),
+        wxSoilMoistVal: document.getElementById("wxSoilMoistVal"),
+        wxRainEt0Val: document.getElementById("wxRainEt0Val"),
+        wxAirRhVal: document.getElementById("wxAirRhVal"),
+        wxDarkeningFactor: document.getElementById("wxDarkeningFactor"),
+        wxClimateBiasVal: document.getElementById("wxClimateBiasVal"),
+
+        wxSoilMoistSlider: document.getElementById("wxSoilMoistSlider"),
+        wxSoilMoistSliderVal: document.getElementById("wxSoilMoistSliderVal"),
+        wxRainSlider: document.getElementById("wxRainSlider"),
+        wxRainSliderVal: document.getElementById("wxRainSliderVal"),
+        wxTempSlider: document.getElementById("wxTempSlider"),
+        wxTempSliderVal: document.getElementById("wxTempSliderVal"),
+        wxEt0Slider: document.getElementById("wxEt0Slider"),
+        wxEt0SliderVal: document.getElementById("wxEt0SliderVal"),
+
+        // Chemistry & Agronomy elements
+        riskBadge: document.getElementById("riskBadge"),
+        estPhValue: document.getElementById("estPhValue"),
+        estPhLabel: document.getElementById("estPhLabel"),
+        phMarker: document.getElementById("phMarker"),
+        knnPredictionTitle: document.getElementById("knnPredictionTitle"),
+        knnNeighborDetail: document.getElementById("knnNeighborDetail"),
+        m1Lbl: document.getElementById("m1Lbl"),
+        m1Val: document.getElementById("m1Val"),
+        m1Note: document.getElementById("m1Note"),
+        m2Lbl: document.getElementById("m2Lbl"),
+        m2Val: document.getElementById("m2Val"),
+        m2Note: document.getElementById("m2Note"),
+        m3Lbl: document.getElementById("m3Lbl"),
+        m3Val: document.getElementById("m3Val"),
+        m3Note: document.getElementById("m3Note"),
+        m4Lbl: document.getElementById("m4Lbl"),
+        m4Val: document.getElementById("m4Val"),
+        m4Note: document.getElementById("m4Note"),
+        ctRgbHsv: document.getElementById("ctRgbHsv"),
+        ctLab: document.getElementById("ctLab"),
+        ctTexture: document.getElementById("ctTexture"),
+        agronomyAdviceBox: document.getElementById("agronomyAdviceBox"),
+
+        sampleLabelInput: document.getElementById("sampleLabelInput"),
+        btnSaveInspection: document.getElementById("btnSaveInspection"),
+        knnSampleCount: document.getElementById("knnSampleCount"),
+        knnClassSelect: document.getElementById("knnClassSelect"),
+        knnNoteInput: document.getElementById("knnNoteInput"),
+        btnAddKnnSample: document.getElementById("btnAddKnnSample"),
+        btnClearCustomKnn: document.getElementById("btnClearCustomKnn"),
+        knnTableBody: document.getElementById("knnTableBody"),
+        historyBody: document.getElementById("historyBody"),
+        histCountSpan: document.getElementById("histCountSpan"),
+        btnClearHistory: document.getElementById("btnClearHistory")
+      };
+
+      const sourceCanvas = document.createElement("canvas");
+      const sourceCtx = sourceCanvas.getContext("2d", { willReadFrequently: true });
+      const viewCtx = dom.soilCanvas.getContext("2d");
+      const loupeCtx = dom.pixelLoupe.getContext("2d");
+
+      function getVonKriesGains() {
+        if (!state.wbRefRGB) return [1, 1, 1];
+        const [wr, wg, wb] = state.wbRefRGB;
+        // D65 neutral reference target (235) scaled safely
+        const refTarget = 235;
+        return [
+          clamp(refTarget / Math.max(35, wr), 0.55, 1.85),
+          clamp(refTarget / Math.max(35, wg), 0.55, 1.85),
+          clamp(refTarget / Math.max(35, wb), 0.55, 1.85)
+        ];
+      }
+
+      function mountSampleImage(drawable, natW, natH) {
+        const maxSide = 740;
+        let w = natW, h = natH;
+        if (w > maxSide || h > maxSide) {
+          const ratio = Math.min(maxSide / w, maxSide / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+
+        sourceCanvas.width = w;
+        sourceCanvas.height = h;
+        dom.soilCanvas.width = w;
+        dom.soilCanvas.height = h;
+
+        sourceCtx.drawImage(drawable, 0, 0, w, h);
+        state.hasImage = true;
+        dom.emptyPlaceholder.style.display = "none";
+        dom.soilCanvas.style.display = "block";
+        dom.dropStage.classList.add("has-image");
+
+        analyzeSoilSample();
+      }
+
+      /* ======================================================================
+         5. CORE SOIL CHEMISTRY & MICROCLIMATE FUSION ENGINE
+         ====================================================================== */
+      function analyzeSoilSample() {
+        if (!state.hasImage) return;
+
+        const w = sourceCanvas.width;
+        const h = sourceCanvas.height;
+        const imgData = sourceCtx.getImageData(0, 0, w, h);
+        const src = imgData.data;
+
+        const outData = viewCtx.createImageData(w, h);
+        const dst = outData.data;
+
+        const pad = state.roiPadPct / 100;
+        const x0 = Math.floor(w * pad);
+        const x1 = Math.ceil(w * (1 - pad));
+        const y0 = Math.floor(h * pad);
+        const y1 = Math.ceil(h * (1 - pad));
+
+        const [gR, gG, gB] = getVonKriesGains();
+        const alpha = state.overlayAlpha;
+        const invAlpha = 1 - alpha;
+
+        let n = 0;
+        let sumR = 0, sumG = 0, sumB = 0;
+        let sumL = 0, sumA = 0, sumB_lab = 0;
+        let sumLum = 0, sumLumSq = 0;
+        let sumOxideScore = 0;
+
+        for (let y = 0; y < h; y++) {
+          const rowInside = y >= y0 && y < y1;
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            const insideRoi = rowInside && x >= x0 && x < x1;
+
+            const r = clamp(Math.round(src[idx] * gR), 0, 255);
+            const g = clamp(Math.round(src[idx + 1] * gG), 0, 255);
+            const b = clamp(Math.round(src[idx + 2] * gB), 0, 255);
+
+            // Pixel-level Iron Oxide (red/warm) vs. Humus/Organic (dark/neutral-brown) index
+            const redIdx = clamp(((r - g) + (r - b) * 0.5) / 140, 0, 1);
+            const darkOrgIdx = clamp((140 - (r + g + b) / 3) / 110, 0, 1);
+
+            if (insideRoi) {
+              n++;
+              sumR += r; sumG += g; sumB += b;
+              const lab = rgbToLab([r, g, b]);
+              sumL += lab.L;
+              sumA += lab.a;
+              sumB_lab += lab.b;
+
+              const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+              sumLum += lum;
+              sumLumSq += lum * lum;
+              sumOxideScore += redIdx;
+            }
+
+            if (state.viewMode === "balanced") {
+              dst[idx] = r;
+              dst[idx + 1] = g;
+              dst[idx + 2] = b;
+            } else if (state.viewMode === "oxide_map") {
+              // Terracotta/amber for iron-oxide rubefaction, deep emerald for dark organic/loam signal
+              const mR = clamp(Math.round(r * 0.35 + redIdx * 210), 0, 255);
+              const mG = clamp(Math.round(g * 0.35 + darkOrgIdx * 165), 0, 255);
+              const mB = clamp(Math.round(b * 0.35 + (1 - redIdx) * 85), 0, 255);
+              dst[idx] = mR;
+              dst[idx + 1] = mG;
+              dst[idx + 2] = mB;
+            } else {
+              // Chemistry Overlay: highlight high-redness/saline/organic zones inside ROI
+              let ovR = 36, ovG = 92, ovB = 59; // Forest loam tone
+              if (redIdx > 0.45) {
+                ovR = 180; ovG = 83; ovB = 42; // Terracotta iron oxide cue
+              } else if (r > 195 && g > 190 && b > 175) {
+                ovR = 183; ovG = 121; ovB = 31; // Amber carbonate/salt cue
+              }
+
+              if (!insideRoi) {
+                dst[idx] = Math.round(r * 0.55);
+                dst[idx + 1] = Math.round(g * 0.55);
+                dst[idx + 2] = Math.round(b * 0.55);
+              } else if (alpha > 0) {
+                dst[idx] = Math.round(r * invAlpha + ovR * alpha);
+                dst[idx + 1] = Math.round(g * invAlpha + ovG * alpha);
+                dst[idx + 2] = Math.round(b * invAlpha + ovB * alpha);
+              } else {
+                dst[idx] = r;
+                dst[idx + 1] = g;
+                dst[idx + 2] = b;
+              }
+            }
+            dst[idx + 3] = 255;
+          }
+        }
+
+        viewCtx.putImageData(outData, 0, 0);
+
+        // Draw ROI sampling rectangle
+        if (state.viewMode !== "oxide_map") {
+          viewCtx.strokeStyle = "#fcfaf5";
+          viewCtx.lineWidth = 2;
+          viewCtx.setLineDash([6, 4]);
+          viewCtx.strokeRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
+          viewCtx.setLineDash([]);
+        }
+
+        if (n === 0) return;
+
+        const meanRgb = [Math.round(sumR / n), Math.round(sumG / n), Math.round(sumB / n)];
+        const meanHsv = rgbToHsv(meanRgb);
+        const meanLab = {
+          L: +(sumL / n).toFixed(1),
+          a: +(sumA / n).toFixed(1),
+          b: +(sumB_lab / n).toFixed(1)
+        };
+        const meanLum = sumLum / n;
+        const stdLum = +Math.sqrt(Math.max(0, (sumLumSq / n) - (meanLum * meanLum))).toFixed(1);
+        const meanOxide = +(sumOxideScore / n).toFixed(2);
+
+        // Moisture-Darkening Compensation Factor:
+        // Wet soil has lower reflectance (L*). As moisture rises above 15%, we lift compensated L*
+        // so wet mineral soil is not mistaken for dark organic humus.
+        const moistFactor = 1 + clamp((state.moisturePct - 15) / 100, -0.05, 0.45);
+        const compL = clamp(meanLab.L * moistFactor, 5, 98);
+
+        // Climate Leaching vs. Evaporation/Salinization Index
+        const mc = state.microclimate;
+        const netMoistureBalance = mc.rainMm - mc.et0Mm; // positive => leaching trend, negative => evaporative accumulation
+        const climatePhShift = clamp(netMoistureBalance * 0.015, -0.45, 0.35);
+
+        let estPh = 6.8;
+        let somPct = 3.2;
+        let salinityRisk = "Low";
+        let cecRating = "Moderate (14–20 cmol/kg)";
+        let primarySummary = "";
+        let adviceHtml = "";
+
+        if (state.analysisMode === "pedology") {
+          // Estimate SOM %: darker compensated L* and moderate-low chroma indicate higher organic matter
+          const darknessCue = clamp((78 - compL) / 58, 0, 1);
+          somPct = +(0.6 + Math.pow(darknessCue, 1.35) * 9.8).toFixed(1);
+
+          // Estimate pH from CIELAB a* (redness -> more acidic) and b* (yellow/pale -> more alkaline/calcareous)
+          estPh = clamp(
+            6.95 - (meanLab.a * 0.048) + (meanLab.b * 0.018) + (compL > 66 ? 0.55 : 0) + climatePhShift,
+            4.2,
+            9.2
+          );
+          estPh = +estPh.toFixed(1);
+
+          // Salinity / Carbonate Efflorescence cue: high lightness + low saturation (pale crust) or arid evaporation
+          const paleSalineScore = (compL > 72 && meanHsv.s < 24 ? 1.0 : 0.0) + (netMoistureBalance < -3.5 ? 0.45 : 0);
+          if (paleSalineScore >= 1.15 || (meanLab.L > 76 && meanHsv.s < 18)) {
+            salinityRisk = "Elevated (Crust / EC Watch)";
+          } else if (paleSalineScore >= 0.55 || meanLab.b > 24) {
+            salinityRisk = "Moderate (Calcareous / Dry)";
+          } else {
+            salinityRisk = "Low";
+          }
+
+          // Cation Exchange Capacity (CEC) screening from SOM + fine texture/darkness
+          const cecVal = Math.round(clamp(7 + somPct * 2.4 + (stdLum > 24 ? 3 : 0), 5, 42));
+          cecRating = `~${cecVal} cmol(+)/kg (${cecVal >= 18 ? "High" : cecVal >= 11 ? "Moderate" : "Low"})`;
+
+          if (estPh < 5.8) {
+            primarySummary = "Acidic / Oxide-Rich Soil Profile";
+            adviceHtml = `<strong>Acidic Soil Screening (Est. pH ${estPh}):</strong> Elevated iron-oxide/acidity cues may limit phosphorus availability and increase aluminum/manganese solubility. Consider agricultural calcitic or dolomitic lime after a lab pH buffer test, and incorporate compost to build organic buffering.`;
+          } else if (estPh > 7.8) {
+            primarySummary = "Alkaline / Calcareous Soil Profile";
+            adviceHtml = `<strong>Alkaline / Calcareous Screening (Est. pH ${estPh}):</strong> Higher pH and carbonate/salinity cues can lock up iron, zinc, and manganese. Incorporate organic matter/compost, use acidifying sulfur amendments only where lab-verified, and manage irrigation leaching to prevent salt crusting.`;
+          } else {
+            primarySummary = "Near-Neutral / Balanced Loam Profile";
+            adviceHtml = `<strong>Balanced pH Screening (Est. pH ${estPh}, SOM ~${somPct}%):</strong> Near-neutral pH supports broad macronutrient (N, P, K) availability. Maintain organic matter via cover crops or compost and verify baseline NPK/micronutrients with soil lab testing.`;
+          }
+        } else {
+          // Liquid Soil-Extract / Indicator Test Strip Mode (pH ~ 4.0 - 9.5)
+          // Maps hue / red-to-blue-green shift on test strip or suspension
+          const rbDiff = (meanRgb[2] - meanRgb[0]) / 255; // negative = reddish/acidic, positive = bluish/alkaline
+          const gbDiff = (meanRgb[1] - meanRgb[0]) / 255;
+          estPh = +clamp(6.8 + rbDiff * 4.8 + gbDiff * 1.4, 4.0, 9.5).toFixed(1);
+          somPct = +clamp((100 - meanLab.L) * 0.08, 0.2, 6.5).toFixed(1);
+          salinityRisk = meanHsv.s > 45 ? "High Dye Chroma" : "Moderate Suspension";
+          cecRating = estPh < 6.0 ? "Acidic Extract Buffering" : estPh > 7.6 ? "Alkaline Carbonate Buffering" : "Near-Neutral Extract";
+          primarySummary = `Extract / Strip Readout (~pH ${estPh})`;
+          adviceHtml = `<strong>Soil-Extract / Strip Estimate (pH ${estPh}):</strong> Optical strip/suspension response indicates ${estPh < 6.2 ? "acidic reaction (consider liming)" : estPh > 7.6 ? "alkaline reaction (consider organic acidifiers / gypsum if sodic)" : "near-neutral reaction"}. Confirm with a calibrated digital pH meter.`;
+        }
+
+        const knnRes = classifyWithKNN(meanRgb, state.moisturePct, state.knnK);
+
+        state.currentAnalysis = {
+          mode: state.analysisMode,
+          estPh,
+          somPct,
+          meanOxide,
+          salinityRisk,
+          cecRating,
+          primarySummary,
+          adviceHtml,
+          meanRgb,
+          meanHsv,
+          meanLab,
+          compL: +compL.toFixed(1),
+          stdLum,
+          knnClass: knnRes.classLabel,
+          knnDist: knnRes.nearestDist,
+          moisturePct: state.moisturePct,
+          soilTemp: mc.soilTemp0_7,
+          thumb: buildThumbnail()
+        };
+
+        renderDiagnostics();
+      }
+
+      function buildThumbnail() {
+        const tCanvas = document.createElement("canvas");
+        const w = dom.soilCanvas.width || 64;
+        const h = dom.soilCanvas.height || 48;
+        tCanvas.width = 68;
+        tCanvas.height = Math.max(36, Math.round(68 * (h / w)));
+        tCanvas.getContext("2d").drawImage(dom.soilCanvas, 0, 0, tCanvas.width, tCanvas.height);
+        return tCanvas.toDataURL("image/jpeg", 0.72);
+      }
+
+      /* ======================================================================
+         6. RENDER DIAGNOSTICS & WEATHER MICROCLIMATE
+         ====================================================================== */
+      function renderDiagnostics() {
+        const a = state.currentAnalysis;
+        if (!a) return;
+
+        dom.estPhValue.textContent = a.estPh.toFixed(1);
+        dom.estPhLabel.textContent = a.mode === "pedology" ? "Est. Soil pH" : "Extract / Strip pH";
+
+        // Position pH marker along 4.0 .. 9.5 scale
+        const phPct = clamp(((a.estPh - 4.0) / (9.5 - 4.0)) * 100, 2, 98);
+        dom.phMarker.style.left = `${phPct}%`;
+
+        // Risk badge styling
+        const isSalineOrSevere = a.salinityRisk.startsWith("Elevated") || a.estPh < 5.0 || a.estPh > 8.6;
+        const isCaution = a.salinityRisk.startsWith("Moderate") || a.estPh < 6.0 || a.estPh > 7.8;
+
+        if (isSalineOrSevere) {
+          dom.riskBadge.textContent = a.knnClass;
+          dom.riskBadge.style.backgroundColor = "rgba(180, 83, 42, 0.15)";
+          dom.riskBadge.style.color = "var(--accent-terracotta)";
+          dom.phBadgeBox.style.borderColor = "var(--accent-terracotta)";
+          dom.estPhValue.style.color = "var(--accent-terracotta)";
+        } else if (isCaution) {
+          dom.riskBadge.textContent = a.knnClass;
+          dom.riskBadge.style.backgroundColor = "rgba(183, 121, 31, 0.16)";
+          dom.riskBadge.style.color = "var(--accent-amber)";
+          dom.phBadgeBox.style.borderColor = "var(--accent-amber)";
+          dom.estPhValue.style.color = "var(--accent-amber)";
+        } else {
+          dom.riskBadge.textContent = a.knnClass;
+          dom.riskBadge.style.backgroundColor = "var(--accent-forest-soft)";
+          dom.riskBadge.style.color = "var(--accent-forest)";
+          dom.phBadgeBox.style.borderColor = "var(--accent-forest)";
+          dom.estPhValue.style.color = "var(--accent-forest)";
+        }
+
+        dom.knnPredictionTitle.textContent = `KNN Class: ${a.knnClass} — ${a.primarySummary}`;
+        dom.knnNeighborDetail.textContent = `Nearest KNN distance (ΔE*): ${a.knnDist} (K=${state.knnK}) | Moist-adj L*: ${a.compL}`;
+
+        dom.m1Val.textContent = `${a.somPct} %`;
+        dom.m1Note.textContent = `Moist-adj L* ${a.compL} (${a.moisturePct}% H₂O)`;
+
+        const oxidePct = Math.round(a.meanOxide * 100);
+        dom.m2Val.textContent = `${oxidePct} / 100`;
+        dom.m2Note.textContent = oxidePct >= 45 ? "High rubefaction / iron oxide" : "Low-to-moderate oxide cue";
+
+        dom.m3Val.textContent = a.salinityRisk.split(" ")[0];
+        dom.m3Note.textContent = a.salinityRisk;
+
+        dom.m4Val.textContent = a.cecRating.split(" ")[0];
+        dom.m4Note.textContent = a.cecRating;
+
+        dom.ctRgbHsv.innerHTML = `RGB: ${a.meanRgb.join(",")}<br>HSV: ${a.meanHsv.h}°,${a.meanHsv.s}%,${a.meanHsv.v}%`;
+        dom.ctLab.innerHTML = `L*: ${a.meanLab.L}<br>a*: ${a.meanLab.a}<br>b*: ${a.meanLab.b}`;
+        dom.ctTexture.innerHTML = `StdDev: ${a.stdLum}<br>Oxide: ${a.meanOxide}`;
+
+        dom.agronomyAdviceBox.innerHTML = a.adviceHtml;
+      }
+
+      function renderMicroclimate() {
+        const mc = state.microclimate;
+        dom.wxBadge.textContent = mc.isLive ? "LIVE OPEN-METEO" : "OFFLINE PRESET";
+        dom.wxLocationLabel.textContent = mc.location;
+        dom.wxSyncStamp.textContent = mc.stamp;
+
+        dom.wxSoilTempVal.textContent = `${mc.soilTemp0_7.toFixed(1)}° / ${mc.soilTemp7_28.toFixed(1)}°C`;
+        dom.wxSoilMoistVal.textContent = `${Math.round(mc.soilMoist0_7)}% / ${Math.round(mc.soilMoist7_28)}%`;
+        dom.wxRainEt0Val.textContent = `${mc.rainMm.toFixed(1)} / ${mc.et0Mm.toFixed(1)} mm`;
+        dom.wxAirRhVal.textContent = `${mc.airTempC.toFixed(1)}°C / ${Math.round(mc.rhPct)}%`;
+
+        const moistFactor = 1 + clamp((state.moisturePct - 15) / 100, -0.05, 0.45);
+        dom.wxDarkeningFactor.textContent = `${moistFactor.toFixed(2)}× L* Adj`;
+
+        const balance = mc.rainMm - mc.et0Mm;
+        if (balance > 8) {
+          dom.wxClimateBiasVal.textContent = "Leaching Bias";
+        } else if (balance < -3.5) {
+          dom.wxClimateBiasVal.textContent = "Evap / Salt Bias";
+        } else {
+          dom.wxClimateBiasVal.textContent = "Balanced";
+        }
+
+        // Keep sliders synced
+        dom.wxSoilMoistSlider.value = Math.round(mc.soilMoist0_7);
+        dom.wxSoilMoistSliderVal.textContent = `${Math.round(mc.soilMoist0_7)}%`;
+        dom.wxRainSlider.value = Math.round(mc.rainMm);
+        dom.wxRainSliderVal.textContent = `${Math.round(mc.rainMm)} mm`;
+        dom.wxTempSlider.value = Math.round(mc.soilTemp0_7);
+        dom.wxTempSliderVal.textContent = `${Math.round(mc.soilTemp0_7)}°C`;
+        dom.wxEt0Slider.value = Math.round(mc.et0Mm * 10);
+        dom.wxEt0SliderVal.textContent = `${mc.et0Mm.toFixed(1)} mm`;
+
+        analyzeSoilSample();
+      }
+
+      /* ======================================================================
+         7. KEYLESS OPEN-METEO SOIL & WEATHER FETCH + OFFLINE PRESETS
+         ====================================================================== */
+      async function fetchOpenMeteoSoil(lat, lon, title) {
+        dom.wxSyncStamp.textContent = "Fetching...";
+        try {
+          const url =
+            `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+            `&current=temperature_2m,relative_humidity_2m,rain,soil_temperature_0cm,soil_temperature_6cm,soil_moisture_0_to_1cm,soil_moisture_1_to_3cm,soil_moisture_3_to_9cm,soil_moisture_9_to_27cm` +
+            `&daily=et0_fao_evapotranspiration,rain_sum&timezone=auto&forecast_days=1`;
+
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("Network error");
+          const data = await res.json();
+          const cur = data.current || {};
+          const daily = data.daily || {};
+
+          const m0_7 = ((cur.soil_moisture_1_to_3cm ?? cur.soil_moisture_0_to_1cm ?? 0.24) * 100);
+          const m7_28 = ((cur.soil_moisture_9_to_27cm ?? cur.soil_moisture_3_to_9cm ?? 0.26) * 100);
+
+          state.microclimate = {
+            location: title,
+            isLive: true,
+            stamp: "Live " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            soilTemp0_7: cur.soil_temperature_0cm ?? 20.0,
+            soilTemp7_28: cur.soil_temperature_6cm ?? 19.0,
+            soilMoist0_7: clamp(m0_7, 2, 65),
+            soilMoist7_28: clamp(m7_28, 2, 65),
+            rainMm: (daily.rain_sum && daily.rain_sum[0] != null) ? daily.rain_sum[0] : (cur.rain ?? 0),
+            et0Mm: (daily.et0_fao_evapotranspiration && daily.et0_fao_evapotranspiration[0] != null) ? daily.et0_fao_evapotranspiration[0] : 3.5,
+            airTempC: cur.temperature_2m ?? 22.0,
+            rhPct: cur.relative_humidity_2m ?? 55
+          };
+
+          state.moisturePct = Math.round(clamp(state.microclimate.soilMoist0_7, 2, 60));
+          dom.moistOverrideSlider.value = state.moisturePct;
+          dom.moistOverrideVal.textContent = `${state.moisturePct}%`;
+
+          renderMicroclimate();
+          showToast(`Fetched live soil & weather telemetry for ${title}.`);
+        } catch (err) {
+          dom.wxSyncStamp.textContent = "Offline Fallback";
+          showToast("Offline or unreachable network: using local microclimate controls.");
+        }
+      }
+
+      dom.btnFetchWxCity.addEventListener("click", async () => {
+        const q = dom.wxCityInput.value.trim();
+        if (!q) {
+          showToast("Enter a city or town name first.");
+          return;
+        }
+        try {
+          dom.wxSyncStamp.textContent = "Locating...";
+          const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=en&format=json`);
+          const geo = await geoRes.json();
+          if (!geo.results || geo.results.length === 0) {
+            showToast(`Location "${q}" not found.`);
+            dom.wxSyncStamp.textContent = "Not Found";
+            return;
+          }
+          const place = geo.results[0];
+          const label = `${place.name}${place.country_code ? ", " + place.country_code : ""}`;
+          await fetchOpenMeteoSoil(place.latitude, place.longitude, label);
+        } catch (err) {
+          dom.wxSyncStamp.textContent = "Offline";
+          showToast("Offline mode: Geocoding requires internet. Use offline presets or sliders.");
+        }
+      });
+
+      dom.btnFetchWxGps.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          showToast("Geolocation is not supported in this browser.");
+          return;
+        }
+        dom.wxSyncStamp.textContent = "GPS Fix...";
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            const { latitude, longitude } = pos.coords;
+            fetchOpenMeteoSoil(latitude, longitude, `GPS (${latitude.toFixed(2)}, ${longitude.toFixed(2)})`);
+          },
+          err => {
+            dom.wxSyncStamp.textContent = "GPS Denied";
+            showToast("GPS error: " + err.message);
+          }
+        );
+      });
+
+      dom.wxPresetSelect.addEventListener("change", e => {
+        const key = e.target.value;
+        if (!key) return;
+        const map = {
+          temperate_loam: { location: "Temperate Loam Microclimate", soilTemp0_7: 18.0, soilTemp7_28: 17.2, soilMoist0_7: 26, soilMoist7_28: 28, rainMm: 2.0, et0Mm: 3.2, airTempC: 21.5, rhPct: 62 },
+          arid_saline:    { location: "Arid High-Evap Microclimate", soilTemp0_7: 31.0, soilTemp7_28: 28.5, soilMoist0_7: 9,  soilMoist7_28: 12, rainMm: 0.0, et0Mm: 7.8, airTempC: 35.0, rhPct: 24 },
+          humid_leaching: { location: "High-Rainfall Leaching Zone", soilTemp0_7: 24.0, soilTemp7_28: 22.8, soilMoist0_7: 42, soilMoist7_28: 40, rainMm: 28.0,et0Mm: 2.1, airTempC: 26.5, rhPct: 86 },
+          cool_peat:      { location: "Cool Humid Organic Topsoil",  soilTemp0_7: 11.0, soilTemp7_28: 10.5, soilMoist0_7: 35, soilMoist7_28: 36, rainMm: 8.0, et0Mm: 1.4, airTempC: 13.0, rhPct: 78 }
+        };
+        const chosen = map[key];
+        if (chosen) {
+          state.microclimate = { ...chosen, isLive: false, stamp: "Offline Preset" };
+          state.moisturePct = chosen.soilMoist0_7;
+          dom.moistOverrideSlider.value = state.moisturePct;
+          dom.moistOverrideVal.textContent = `${state.moisturePct}%`;
+          renderMicroclimate();
+          showToast(`Loaded ${chosen.location}.`);
+        }
+      });
+
+      /* ======================================================================
+         8. BUILT-IN SYNTHETIC SOIL SAMPLES & TEST STRIPS (6 SOILS + 2 STRIPS)
+         ====================================================================== */
+      function loadSyntheticSoil(presetKey) {
+        closeCameraIfOpen();
+        const w = 680, h = 420;
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext("2d");
+
+        if (presetKey === "ph_strip_acid" || presetKey === "ph_strip_alk") {
+          setAnalysisMode("extract");
+          const isAcid = presetKey === "ph_strip_acid";
+          ctx.fillStyle = "#f5f1e6";
+          ctx.fillRect(0, 0, w, h);
+
+          // Test strip backing & indicator pads
+          ctx.fillStyle = "#e7e0cf";
+          ctx.fillRect(140, 145, 400, 130);
+
+          const padColors = isAcid
+            ? ["#dc2626", "#ea580c", "#f59e0b", "#d97706"]
+            : ["#0d9488", "#0284c7", "#2563eb", "#0369a1"];
+
+          padColors.forEach((col, i) => {
+            ctx.fillStyle = col;
+            ctx.fillRect(180 + i * 88, 172, 66, 76);
+            // Subtle texture grain
+            for (let g = 0; g < 180; g++) {
+              ctx.fillStyle = g % 2 === 0 ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)";
+              ctx.fillRect(180 + i * 88 + Math.random() * 64, 172 + Math.random() * 74, 3, 3);
+            }
+          });
+        } else {
+          setAnalysisMode("pedology");
+          const palettes = {
+            loam_rich:       { base: [92, 68, 48],    grain: 26, pebbleCol: "rgba(130,115,95,0.45)", fleckCol: "rgba(35,24,16,0.55)", crust: false },
+            calcareous_clay: { base: [196, 186, 164], grain: 18, pebbleCol: "rgba(225,218,202,0.5)", fleckCol: "rgba(155,142,118,0.4)", crust: false },
+            acid_laterite:   { base: [158, 76, 52],   grain: 28, pebbleCol: "rgba(115,42,24,0.5)",   fleckCol: "rgba(195,98,64,0.45)",  crust: false },
+            saline_crust:    { base: [218, 214, 205], grain: 16, pebbleCol: "rgba(245,243,238,0.7)", fleckCol: "rgba(165,158,144,0.35)",crust: true },
+            sandy_quartz:    { base: [194, 172, 134], grain: 32, pebbleCol: "rgba(235,222,196,0.55)",fleckCol: "rgba(140,116,82,0.4)",  crust: false },
+            peat_organic:    { base: [56, 42, 32],    grain: 34, pebbleCol: "rgba(88,66,44,0.45)",   fleckCol: "rgba(24,18,14,0.65)",   crust: false }
+          };
+          const cfg = palettes[presetKey] || palettes.loam_rich;
+
+          ctx.fillStyle = `rgb(${cfg.base[0]}, ${cfg.base[1]}, ${cfg.base[2]})`;
+          ctx.fillRect(0, 0, w, h);
+
+          // Soil crumbs, aggregates & organic flecks
+          for (let i = 0; i < 1600; i++) {
+            const gx = Math.random() * w;
+            const gy = Math.random() * h;
+            const rad = 1.5 + Math.random() * (cfg.grain * 0.16);
+            const delta = Math.round((Math.random() - 0.5) * 34);
+            const r = clamp(cfg.base[0] + delta, 0, 255);
+            const g = clamp(cfg.base[1] + delta, 0, 255);
+            const b = clamp(cfg.base[2] + delta, 0, 255);
+            ctx.fillStyle = `rgba(${r},${g},${b},0.65)`;
+            ctx.beginPath();
+            ctx.arc(gx, gy, rad, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Pebbles & organic flecks
+          for (let p = 0; p < 55; p++) {
+            const px = Math.random() * w;
+            const py = Math.random() * h;
+            const pr = 3 + Math.random() * 7;
+            ctx.fillStyle = p % 3 === 0 ? cfg.fleckCol : cfg.pebbleCol;
+            ctx.beginPath();
+            ctx.ellipse(px, py, pr * 1.2, pr * 0.8, Math.random() * Math.PI, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // White salt efflorescence patches for saline soil
+          if (cfg.crust) {
+            for (let s = 0; s < 35; s++) {
+              ctx.fillStyle = "rgba(252, 250, 245, 0.58)";
+              ctx.beginPath();
+              ctx.arc(Math.random() * w, Math.random() * h, 8 + Math.random() * 20, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        state.wbRefRGB = null;
+        updateWbIndicator();
+        mountSampleImage(c, w, h);
+      }
+
+      /* ======================================================================
+         9. INTERACTIONS, CAMERA, KNN TRAINING, HISTORY, CSV & PRINT
+         ====================================================================== */
+      function setAnalysisMode(mode) {
+        state.analysisMode = mode;
+        document.getElementById("btnModePedology").classList.toggle("active", mode === "pedology");
+        document.getElementById("btnModeExtract").classList.toggle("active", mode === "extract");
+        analyzeSoilSample();
+      }
+
+      document.getElementById("btnModePedology").addEventListener("click", () => setAnalysisMode("pedology"));
+      document.getElementById("btnModeExtract").addEventListener("click", () => setAnalysisMode("extract"));
+
+      dom.soilCanvas.addEventListener("mousemove", e => {
+        if (!state.hasImage) return;
+        const rect = dom.soilCanvas.getBoundingClientRect();
+        const x = Math.round(clamp(((e.clientX - rect.left) / rect.width) * (sourceCanvas.width - 1), 0, sourceCanvas.width - 1));
+        const y = Math.round(clamp(((e.clientY - rect.top) / rect.height) * (sourceCanvas.height - 1), 0, sourceCanvas.height - 1));
+
+        const [gR, gG, gB] = getVonKriesGains();
+        const px = sourceCtx.getImageData(x, y, 1, 1).data;
+        const r = clamp(Math.round(px[0] * gR), 0, 255);
+        const g = clamp(Math.round(px[1] * gG), 0, 255);
+        const b = clamp(Math.round(px[2] * gB), 0, 255);
+
+        dom.pixelReadout.textContent = `(${x},${y}) RGB(${r},${g},${b})`;
+
+        // 8x Pixel Loupe
+        const x0 = Math.max(0, x - 2);
+        const y0 = Math.max(0, y - 2);
+        loupeCtx.clearRect(0, 0, 44, 44);
+        loupeCtx.imageSmoothingEnabled = false;
+        loupeCtx.drawImage(sourceCanvas, x0, y0, 5, 5, 0, 0, 44, 44);
+      });
+
+      dom.soilCanvas.addEventListener("click", e => {
+        if (!state.hasImage || !state.pickingWb) return;
+        const rect = dom.soilCanvas.getBoundingClientRect();
+        const x = Math.round(clamp(((e.clientX - rect.left) / rect.width) * (sourceCanvas.width - 1), 0, sourceCanvas.width - 1));
+        const y = Math.round(clamp(((e.clientY - rect.top) / rect.height) * (sourceCanvas.height - 1), 0, sourceCanvas.height - 1));
+
+        const x0 = Math.max(0, x - 2);
+        const y0 = Math.max(0, y - 2);
+        const pw = Math.min(sourceCanvas.width - x0, 5);
+        const ph = Math.min(sourceCanvas.height - y0, 5);
+        const patch = sourceCtx.getImageData(x0, y0, pw, ph).data;
+
+        let sr = 0, sg = 0, sb = 0, count = pw * ph;
+        for (let i = 0; i < patch.length; i += 4) {
+          sr += patch[i]; sg += patch[i + 1]; sb += patch[i + 2];
+        }
+        state.wbRefRGB = [Math.round(sr / count), Math.round(sg / count), Math.round(sb / count)];
+        state.pickingWb = false;
+        dom.btnPickWbRef.classList.remove("btn-active");
+        updateWbIndicator();
+        analyzeSoilSample();
+        showToast(`Applied Von Kries white balance from RGB(${state.wbRefRGB.join(", ")}).`);
+      });
+
+      function updateWbIndicator() {
+        if (state.wbRefRGB) {
+          dom.wbSwatch.style.backgroundColor = rgbToHex(state.wbRefRGB);
+          dom.wbLabel.textContent = `Von Kries: (${state.wbRefRGB.join(",")})`;
+          dom.btnClearWbRef.disabled = false;
+        } else {
+          dom.wbSwatch.style.backgroundColor = "#ffffff";
+          dom.wbLabel.textContent = "Von Kries: Neutral D65";
+          dom.btnClearWbRef.disabled = true;
+        }
+      }
+
+      dom.btnPickWbRef.addEventListener("click", () => {
+        if (!state.hasImage) {
+          showToast("Load a sample image first.");
+          return;
+        }
+        state.pickingWb = !state.pickingWb;
+        dom.btnPickWbRef.classList.toggle("btn-active", state.pickingWb);
+        if (state.pickingWb) showToast("Click a white card or neutral reference surface on the image.");
+      });
+
+      dom.btnClearWbRef.addEventListener("click", () => {
+        state.wbRefRGB = null;
+        state.pickingWb = false;
+        dom.btnPickWbRef.classList.remove("btn-active");
+        updateWbIndicator();
+        analyzeSoilSample();
+        showToast("Reset white balance to D65 default.");
+      });
+
+      function handleFileSelect(file) {
+        if (!file || !file.type.startsWith("image/")) {
+          showToast("Please upload a valid image file.");
+          return;
+        }
+        closeCameraIfOpen();
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            state.wbRefRGB = null;
+            updateWbIndicator();
+            mountSampleImage(img, img.width, img.height);
+            showToast("Soil image loaded and analyzed.");
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      dom.soilFileInput.addEventListener("change", e => {
+        if (e.target.files && e.target.files[0]) handleFileSelect(e.target.files[0]);
+      });
+
+      dom.dropStage.addEventListener("dragover", e => {
+        e.preventDefault();
+        dom.dropStage.classList.add("drag-over");
+      });
+      dom.dropStage.addEventListener("dragleave", () => dom.dropStage.classList.remove("drag-over"));
+      dom.dropStage.addEventListener("drop", e => {
+        e.preventDefault();
+        dom.dropStage.classList.remove("drag-over");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFileSelect(e.dataTransfer.files[0]);
+      });
+
+      async function openCamera() {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showToast("Camera API unavailable in this browser.");
+            return;
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } }
+          });
+          state.cameraStream = stream;
+          dom.soilVideo.srcObject = stream;
+          dom.soilVideo.style.display = "block";
+          dom.soilCanvas.style.display = "none";
+          dom.emptyPlaceholder.style.display = "none";
+          dom.btnSnapCam.style.display = "inline-flex";
+          dom.btnCloseCam.style.display = "inline-flex";
+          dom.btnOpenCam.style.display = "none";
+        } catch (err) {
+          showToast("Camera error: " + err.message);
+        }
+      }
+
+      function closeCameraIfOpen() {
+        if (state.cameraStream) {
+          state.cameraStream.getTracks().forEach(t => t.stop());
+          state.cameraStream = null;
+        }
+        dom.soilVideo.style.display = "none";
+        dom.btnSnapCam.style.display = "none";
+        dom.btnCloseCam.style.display = "none";
+        dom.btnOpenCam.style.display = "inline-flex";
+        if (state.hasImage) dom.soilCanvas.style.display = "block";
+        else dom.emptyPlaceholder.style.display = "block";
+      }
+
+      dom.btnOpenCam.addEventListener("click", openCamera);
+      dom.btnCloseCam.addEventListener("click", closeCameraIfOpen);
+      dom.btnSnapCam.addEventListener("click", () => {
+        if (!state.cameraStream) return;
+        const vw = dom.soilVideo.videoWidth || 640;
+        const vh = dom.soilVideo.videoHeight || 480;
+        state.wbRefRGB = null;
+        updateWbIndicator();
+        mountSampleImage(dom.soilVideo, vw, vh);
+        closeCameraIfOpen();
+        showToast("Captured soil frame.");
+      });
+
+      // View mode buttons
+      document.querySelectorAll("[data-view]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-view]").forEach(b => b.classList.remove("btn-active"));
+          btn.classList.add("btn-active");
+          state.viewMode = btn.getAttribute("data-view");
+          analyzeSoilSample();
+        });
+      });
+
+      // Sliders
+      dom.roiPadSlider.addEventListener("input", e => {
+        state.roiPadPct = parseInt(e.target.value, 10);
+        const boxPct = Math.max(20, 100 - state.roiPadPct * 2);
+        dom.roiPadVal.textContent = `${boxPct}% Center`;
+        analyzeSoilSample();
+      });
+
+      dom.moistOverrideSlider.addEventListener("input", e => {
+        state.moisturePct = parseInt(e.target.value, 10);
+        dom.moistOverrideVal.textContent = `${state.moisturePct}%`;
+        renderMicroclimate();
+      });
+
+      dom.overlayAlphaSlider.addEventListener("input", e => {
+        const v = parseInt(e.target.value, 10);
+        state.overlayAlpha = v / 100;
+        dom.overlayAlphaVal.textContent = `${v}%`;
+        analyzeSoilSample();
+      });
+
+      dom.wxSoilMoistSlider.addEventListener("input", e => {
+        const val = parseInt(e.target.value, 10);
+        state.microclimate.soilMoist0_7 = val;
+        state.microclimate.isLive = false;
+        state.moisturePct = val;
+        dom.moistOverrideSlider.value = val;
+        dom.moistOverrideVal.textContent = `${val}%`;
+        renderMicroclimate();
+      });
+
+      dom.wxRainSlider.addEventListener("input", e => {
+        state.microclimate.rainMm = parseInt(e.target.value, 10);
+        state.microclimate.isLive = false;
+        renderMicroclimate();
+      });
+
+      dom.wxTempSlider.addEventListener("input", e => {
+        state.microclimate.soilTemp0_7 = parseInt(e.target.value, 10);
+        state.microclimate.isLive = false;
+        renderMicroclimate();
+      });
+
+      dom.wxEt0Slider.addEventListener("input", e => {
+        state.microclimate.et0Mm = parseInt(e.target.value, 10) / 10;
+        state.microclimate.isLive = false;
+        renderMicroclimate();
+      });
+
+      dom.knnKSelect.addEventListener("change", e => {
+        state.knnK = parseInt(e.target.value, 10);
+        analyzeSoilSample();
+      });
+
+      dom.syntheticSoilSelect.addEventListener("change", e => {
+        if (e.target.value) {
+          loadSyntheticSoil(e.target.value);
+          showToast(`Loaded sample: ${e.target.options[e.target.selectedIndex].text}`);
+        }
+      });
+
+      dom.btnLoadDefaultSample.addEventListener("click", () => {
+        loadSyntheticSoil("loam_rich");
+        showToast("Loaded Rich Dark Loam sample.");
+      });
+
+      dom.btnSamplePresetCycle.addEventListener("click", () => {
+        const key = PRESET_LIST[state.currentPresetIdx % PRESET_LIST.length];
+        state.currentPresetIdx++;
+        dom.syntheticSoilSelect.value = key;
+        loadSyntheticSoil(key);
+        showToast(`Cycled to preset: ${key.replace(/_/g, " ")}`);
+      });
+
+      /* ======================================================================
+         10. KNN TRAINING TABLE, HISTORY LOG, CSV EXPORT & PRINT
+         ====================================================================== */
+      function renderKnnTable() {
+        dom.knnSampleCount.textContent = knnSamples.length;
+        dom.knnTableBody.innerHTML = knnSamples.map(s => {
+          const lab = s.lab || rgbToLab(s.rgb);
+          return `
+            <tr>
+              <td><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:${rgbToHex(s.rgb)};border:1px solid var(--border-color);"></span></td>
+              <td><strong>${escapeHtml(s.classLabel)}</strong></td>
+              <td class="mono">${lab.L.toFixed(0)}, ${lab.a.toFixed(0)}, ${lab.b.toFixed(0)}</td>
+              <td class="mono">${s.moisture ?? 20}%</td>
+              <td>${s.isCustom ? "Custom" : "Seed"}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      dom.btnAddKnnSample.addEventListener("click", () => {
+        if (!state.currentAnalysis) {
+          showToast("Analyze a soil sample first.");
+          return;
+        }
+        const a = state.currentAnalysis;
+        const classLabel = dom.knnClassSelect.value;
+        const note = dom.knnNoteInput.value.trim() || "Field sample";
+
+        knnSamples.unshift({
+          id: "knn_" + Date.now(),
+          classLabel,
+          rgb: [...a.meanRgb],
+          lab: { ...a.meanLab },
+          moisture: a.moisturePct,
+          note,
+          isCustom: true
+        });
+
+        saveStorage(STORAGE.KNN, knnSamples);
+        dom.knnNoteInput.value = "";
+        renderKnnTable();
+        analyzeSoilSample();
+        showToast(`Added "${classLabel}" sample to KNN classifier.`);
+      });
+
+      dom.btnClearCustomKnn.addEventListener("click", () => {
+        knnSamples = knnSamples.filter(s => !s.isCustom);
+        saveStorage(STORAGE.KNN, knnSamples);
+        renderKnnTable();
+        analyzeSoilSample();
+        showToast("Cleared custom KNN training samples.");
+      });
+
+      function renderHistory() {
+        dom.histCountSpan.textContent = historyRecords.length;
+        if (historyRecords.length === 0) {
+          dom.historyBody.innerHTML = `
+            <tr>
+              <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 1.4rem;">
+                No saved soil inspections yet.
+              </td>
+            </tr>`;
+          return;
+        }
+
+        dom.historyBody.innerHTML = historyRecords.map((item, idx) => `
+          <tr>
+            <td><img src="${item.thumb}" alt="Soil" style="width:48px;height:30px;object-fit:cover;border-radius:4px;border:1px solid var(--border-color);" /></td>
+            <td style="font-size:0.74rem;color:var(--text-muted);white-space:nowrap;">${item.stamp}</td>
+            <td><strong>${escapeHtml(item.label)}</strong></td>
+            <td>${item.mode === "pedology" ? "Surface" : "Extract/Strip"}</td>
+            <td class="mono" style="font-weight:700;">pH ${item.estPh}</td>
+            <td class="mono">SOM ${item.somPct}%</td>
+            <td>${escapeHtml(item.knnClass)}</td>
+            <td class="mono">${item.moisturePct}% / ${item.soilTemp}°C</td>
+            <td class="no-print"><button type="button" class="btn btn-sm btn-danger" data-del-h="${idx}">Delete</button></td>
+          </tr>
+        `).join("");
+
+        dom.historyBody.querySelectorAll("[data-del-h]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = parseInt(btn.getAttribute("data-del-h"), 10);
+            historyRecords.splice(idx, 1);
+            saveStorage(STORAGE.HISTORY, historyRecords);
+            renderHistory();
+            showToast("Deleted saved inspection.");
+          });
+        });
+      }
+
+      dom.btnSaveInspection.addEventListener("click", () => {
+        if (!state.currentAnalysis) {
+          showToast("Load a soil image before saving.");
+          return;
+        }
+        const a = state.currentAnalysis;
+        const label = dom.sampleLabelInput.value.trim() || `Soil Sample #${historyRecords.length + 1}`;
+
+        historyRecords.unshift({
+          id: Date.now(),
+          stamp: new Date().toLocaleString(),
+          label,
+          mode: a.mode,
+          estPh: a.estPh.toFixed(1),
+          somPct: a.somPct,
+          salinityRisk: a.salinityRisk,
+          knnClass: a.knnClass,
+          moisturePct: a.moisturePct,
+          soilTemp: a.soilTemp.toFixed(1),
+          thumb: a.thumb
+        });
+
+        saveStorage(STORAGE.HISTORY, historyRecords);
+        dom.sampleLabelInput.value = "";
+        renderHistory();
+        showToast(`Saved "${label}" to history.`);
+      });
+
+      dom.btnClearHistory.addEventListener("click", () => {
+        historyRecords = [];
+        saveStorage(STORAGE.HISTORY, historyRecords);
+        renderHistory();
+        showToast("Cleared all saved inspections.");
+      });
+
+      dom.btnExportCsv.addEventListener("click", () => {
+        if (historyRecords.length === 0) {
+          showToast("No saved inspections to export.");
+          return;
+        }
+        const headers = ["Timestamp", "Sample Label", "Mode", "Est pH", "Est SOM %", "Salinity Risk", "KNN Class", "Moisture %", "Soil Temp C"];
+        const lines = historyRecords.map(r => [
+          `"${r.stamp}"`,
+          `"${r.label.replace(/"/g, '""')}"`,
+          r.mode,
+          r.estPh,
+          r.somPct,
+          `"${r.salinityRisk}"`,
+          `"${r.knnClass}"`,
+          r.moisturePct,
+          r.soilTemp
+        ].join(","));
+
+        const uri = "data:text/csv;charset=utf-8," + [headers.join(","), ...lines].join("\n");
+        const link = document.createElement("a");
+        link.href = encodeURI(uri);
+        link.download = `AI_Soil_Chemistry_Log_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast("Exported soil inspections as CSV.");
+      });
+
+      dom.btnPrintPdf.addEventListener("click", () => window.print());
+
+      // Bottom tabs
+      document.querySelectorAll(".tab-trigger").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-trigger").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(btn.getAttribute("data-tab")).classList.add("active");
+        });
+      });
+
+      /* ======================================================================
+         11. HELPERS & STARTUP
+         ====================================================================== */
+      function showToast(msg) {
+        const el = document.createElement("div");
+        el.className = "toast-item";
+        el.textContent = msg;
+        dom.toastStack.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transition = "opacity 0.25s ease";
+          setTimeout(() => el.remove(), 260);
+        }, 3200);
+      }
+
+      function saveStorage(k, v) {
+        try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn(e); }
+      }
+
+      function loadStorage(k, fallback) {
+        try {
+          const raw = localStorage.getItem(k);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) { return fallback; }
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      renderKnnTable();
+      renderHistory();
+      renderMicroclimate();
+      loadSyntheticSoil("loam_rich");
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "AI Soil Chemistry Analyzer",
+  "description": "Optical pedology and extract pH colorimetry with Von Kries white balance, trainable KNN classification, and Open-Meteo soil microclimate fusion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
